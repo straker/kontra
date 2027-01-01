@@ -1,5 +1,6 @@
 import GameObject, { GameObjectClass } from '../../src/gameObject.js';
 import { _reset, init, getContext } from '../../src/core.js';
+import { callbacks as eventCallbacks } from '../../src/events.js';
 import { noop } from '../../src/utils.js';
 import { degToRad } from '../../src/helpers.js';
 import Vector from '../../src/vector.js';
@@ -108,6 +109,30 @@ describe(
         init(canvas);
 
         expect(gameObject.context).to.equal(true);
+      });
+
+      it('should not leak an init callback for every object', () => {
+        _reset();
+
+        let canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 600;
+        init(canvas);
+
+        let count = (eventCallbacks.init || []).length;
+
+        // context is already available, so no callback is registered
+        GameObject();
+        GameObject();
+        expect((eventCallbacks.init || []).length).to.equal(count);
+
+        // objects created before init unregister once it sets context
+        _reset();
+        gameObject = GameObject();
+        expect((eventCallbacks.init || []).length).to.equal(count + 1);
+
+        init(canvas);
+        expect(gameObject.context).to.equal(canvas.getContext('2d'));
+        expect((eventCallbacks.init || []).length).to.equal(count);
       });
 
       if (testContext.GAMEOBJECT_ANCHOR) {
